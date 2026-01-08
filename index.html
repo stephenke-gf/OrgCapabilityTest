@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>組織能力楊三角實務應用測驗</title>
+    
+    <!-- 載入 Tailwind CSS (用於排版美化) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 載入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 載入 Babel (讓瀏覽器看不懂的 JSX 變成看得懂的 JS) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 設定列印樣式 -->
+    <style>
+        @media print {
+            @page { margin: 0.5cm; }
+            body { background: white; -webkit-print-color-adjust: exact; }
+            .no-print { display: none !important; }
+            textarea { border: none !important; resize: none; overflow: hidden; }
+        }
+        /* 自定義捲軸樣式 */
+        textarea::-webkit-scrollbar { width: 8px; }
+        textarea::-webkit-scrollbar-track { background: #f1f1f1; }
+        textarea::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        textarea::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // 簡單的圖示元件 (SVG)
+        const Icons = {
+            Printer: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>,
+            Save: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>,
+            RefreshCw: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>,
+            BookOpen: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>,
+            PenTool: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path><circle cx="11" cy="11" r="2"></circle></svg>
+        };
+
+        const ExamApp = () => {
+            const [answers, setAnswers] = React.useState({
+                q1: '', q2: '', q3: '', q4: '', q5: ''
+            });
+
+            const [lastSaved, setLastSaved] = React.useState(null);
+
+            // 題目資料
+            const questions = [
+                {
+                    id: 'q1',
+                    title: '題目一：業績不佳的診斷（楊三角框架應用）',
+                    context: '假設業務部門今年的新產品推廣目標未達成。作為 HR，你被要求協助診斷原因。',
+                    instruction: '請運用「楊三角」的三個支柱（員工能力、員工思維、員工治理）來列出可能的問題點。',
+                    minHeight: 'h-48'
+                },
+                {
+                    id: 'q2',
+                    title: '題目二：空降還是內升？（5B 模型應用）',
+                    context: '公司準備開拓一個全新的海外市場，急需一位負責人。目前內部有一位潛力不錯但經驗尚淺的經理，外部獵頭則推薦了一位經驗豐富但薪資很高的候選人。',
+                    instruction: '請根據書中「員工能力」章節的觀點，分析在什麼情況下我們應該優先選擇 「外購（Buy）」？在什麼情況下應該優先選擇 「內建（Build）」？',
+                    minHeight: 'h-48'
+                },
+                {
+                    id: 'q3',
+                    title: '題目三：讓口號落地（員工思維模式）',
+                    context: '老闆今年喊出了「客戶至上」的企業文化口號，但員工覺得這只是掛在牆上的標語。',
+                    instruction: '請參考書中關於「塑造員工思維模式」的方法，提出兩個具體的 HR 行動方案，讓員工在日常工作中真的在意客戶。',
+                    minHeight: 'h-48'
+                },
+                {
+                    id: 'q4',
+                    title: '題目四：解決「踢皮球」現象（員工治理）',
+                    context: '跨部門合作時，常發生「踢皮球」或是流程卡關的現象，導致效率低落。書中在「員工治理」部分提到了改善「組織邊界」的概念。',
+                    instruction: '請說明如何透過「資訊共享」或「權責重新劃分」來解決這個問題？',
+                    minHeight: 'h-40'
+                },
+                {
+                    id: 'q5',
+                    title: '題目五：互聯網時代的人才標準（第10章應用）',
+                    context: '書中第 10 章提到，移動互聯網時代的企業需要具備「創新」與「敏捷」的能力。這對我們招聘人才的標準有什麼影響？',
+                    instruction: '請列舉出一項我們過去可能很看重，但現在可能需要調整的選人標準。',
+                    minHeight: 'h-40'
+                }
+            ];
+
+            // 處理輸入變更
+            const handleChange = (id, value) => {
+                setAnswers(prev => ({ ...prev, [id]: value }));
+            };
+
+            // 自動調整 Textarea 高度
+            const adjustHeight = (e) => {
+                e.target.style.height = 'auto';
+                e.target.style.height = e.target.scrollHeight + 'px';
+            };
+
+            // 列印功能
+            const handlePrint = () => {
+                window.print();
+            };
+
+            // 清除重置
+            const handleReset = () => {
+                if (window.confirm('確定要清空所有答案嗎？此動作無法復原。')) {
+                    setAnswers({ q1: '', q2: '', q3: '', q4: '', q5: '' });
+                    localStorage.removeItem('yang_triangle_exam_answers');
+                }
+            };
+
+            // 簡易儲存到 LocalStorage
+            const handleSave = () => {
+                localStorage.setItem('yang_triangle_exam_answers', JSON.stringify(answers));
+                const now = new Date();
+                setLastSaved(now.toLocaleTimeString());
+                const btn = document.getElementById('save-btn-text');
+                if(btn) {
+                    const originalText = btn.innerText;
+                    btn.innerText = '已儲存！';
+                    setTimeout(() => btn.innerText = originalText, 2000);
+                }
+            };
+
+            // 載入儲存的資料
+            React.useEffect(() => {
+                const saved = localStorage.getItem('yang_triangle_exam_answers');
+                if (saved) {
+                    setAnswers(JSON.parse(saved));
+                }
+            }, []);
+
+            return (
+                <div className="min-h-screen py-8 px-4 print:py-0 print:px-0">
+                    
+                    {/* 頂部控制列 (列印時隱藏) */}
+                    <div className="no-print max-w-4xl mx-auto mb-6 flex flex-col md:flex-row justify-between items-center bg-white p-4 rounded-lg shadow-sm gap-4">
+                        <div className="flex items-center gap-2 text-blue-800 font-bold text-lg">
+                            <Icons.BookOpen />
+                            <span>楊三角實務應用測驗</span>
+                        </div>
+                        <div className="flex flex-wrap gap-2 justify-center">
+                            <button 
+                                onClick={handleReset}
+                                className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors text-sm border border-gray-200"
+                            >
+                                <Icons.RefreshCw /> 重置
+                            </button>
+                            <button 
+                                onClick={handleSave}
+                                className="flex items-center gap-2 px-4 py-2 text-blue-600 border border-blue-200 hover:bg-blue-50 rounded-md transition-colors text-sm"
+                            >
+                                <Icons.Save /> <span id="save-btn-text">暫存草稿</span>
+                            </button>
+                            <button 
+                                onClick={handlePrint}
+                                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md shadow-sm transition-colors text-sm font-medium"
+                            >
+                                <Icons.Printer /> 列印 / 存為 PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* 試卷主體 */}
+                    <div className="max-w-4xl mx-auto bg-white shadow-lg print:shadow-none rounded-xl overflow-hidden print:rounded-none">
+                        
+                        {/* 試卷表頭 */}
+                        <div className="bg-slate-800 text-white p-8 print:bg-white print:text-black print:border-b-2 print:border-black print:p-0 print:pb-6 print:mb-6">
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <h1 className="text-3xl font-bold mb-2">《組織能力的楊三角》實務應用測驗</h1>
+                                    <p className="text-slate-300 print:text-gray-600">The Organizational Capabilities Yang Triangle - Practical Application Exam</p>
+                                </div>
+                                <div className="text-right hidden print:block">
+                                    <div className="border border-black px-4 py-2 h-16 w-32 flex flex-col justify-end">
+                                        <span className="text-xs text-gray-500">評分</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div className="mt-8 p-4 bg-slate-700/50 rounded-lg border-l-4 border-blue-400 print:bg-gray-50 print:border-l-4 print:border-black print:text-gray-800 print:mt-4">
+                                <h3 className="font-bold mb-1 flex items-center gap-2">
+                                    <span className="no-print"><Icons.PenTool /></span>
+                                    <span>測驗說明</span>
+                                </h3>
+                                <p className="text-sm opacity-90 leading-relaxed">
+                                    請運用書中的核心觀念（楊三角理論）來回答下列問題。答案沒有絕對的對錯，重點在於能否將書中概念與實際工作場景結合。
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* 題目列表 */}
+                        <div className="p-8 print:p-0">
+                            {questions.map((q, index) => (
+                                <div key={q.id} className="mb-10 print:mb-8 break-inside-avoid">
+                                    <div className="mb-4">
+                                        <h2 className="text-xl font-bold text-slate-800 mb-2 border-b pb-2 border-slate-200 print:border-black">
+                                            {q.title}
+                                        </h2>
+                                        <div className="bg-blue-50 p-4 rounded-md text-slate-700 mb-3 print:bg-transparent print:p-0 print:mb-2 print:text-black">
+                                            <p className="font-medium mb-2">題目情境：</p>
+                                            <p className="mb-2">{q.context}</p>
+                                            <p className="italic text-slate-600 print:text-black font-medium">➤ {q.instruction}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* 作答區 */}
+                                    <div className="relative group">
+                                        <textarea
+                                            value={answers[q.id]}
+                                            onChange={(e) => {
+                                                handleChange(q.id, e.target.value);
+                                                adjustHeight(e);
+                                            }}
+                                            onInput={adjustHeight}
+                                            className={`w-full p-4 text-lg leading-relaxed border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all resize-none bg-yellow-50/20 print:bg-white print:border-0 print:border-b print:border-gray-300 ${q.minHeight}`}
+                                            placeholder="請在此輸入您的回答..."
+                                            style={{ minHeight: '150px' }}
+                                        />
+                                        
+                                        {/* 字數統計與裝飾 (列印時隱藏) */}
+                                        <div className="no-print mt-2 flex justify-between items-center text-xs text-gray-400 opacity-50 group-hover:opacity-100 transition-opacity">
+                                            <span>建議：結合具體案例與理論關鍵詞</span>
+                                            <span>字數: {answers[q.id].length}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+
+                            {/* 試卷尾部 */}
+                            <div className="mt-12 pt-6 border-t border-dashed border-gray-300 text-center text-gray-500 text-sm print:mt-8 print:pt-4">
+                                <p>End of Exam</p>
+                                {lastSaved && <p className="mt-2 text-xs no-print">最後自動儲存於: {lastSaved}</p>}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {/* 底部 Spacer */}
+                    <div className="h-12 no-print"></div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ExamApp />);
+    </script>
+</body>
+</html>
